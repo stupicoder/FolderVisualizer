@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Directory Tree: {root_folder_name}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+    --light-bg: #f4f7f6;
+    --light-surface: #ffffff;
+    --light-text-primary: #2c3e50;
+    --light-text-secondary: #7f8c8d;
+    --light-border: #ddd;
+    --primary-color: #3498db;
+    --primary-color-dark: #2980b9;
+
+    /* Corrected Dark Mode Colors */
+    --dark-bg: #121212;
+    --dark-surface: #1e1e1e;
+    --dark-text-primary: #e0e0e0;
+    --dark-text-secondary: #bdbdbd;
+    --dark-border: #333333;
+}
+
+body {
+    font-family: 'Roboto', sans-serif;
+    background-color: var(--light-bg);
+    color: var(--light-text-primary);
+    margin: 20px;
+    font-size: 14px;
+    transition: background-color 0.3s, color 0.3s;
+}
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    border-bottom: 2px solid var(--primary-color);
+    padding-bottom: 10px;
+}
+h2 {
+    font-size: 22px;
+    font-weight: 500;
+    margin: 0;
+}
+h3 {
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 12px;
+}
+.main-controls {
+    padding: 10px;
+    margin-bottom: 20px;
+    background-color: var(--light-surface);
+    border: 1px solid var(--light-border);
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.btn {
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background-color 0.2s;
+}
+.btn:hover {
+    background-color: var(--primary-color-dark);
+}
+#comparison-container {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+}
+.tree-view {
+    width: 100%;
+    background-color: var(--light-surface);
+    border: 1px solid var(--light-border);
+    padding: 15px;
+    border-radius: 5px;
+}
+.tree-controls {
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.search-input {
+    padding: 6px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--light-border);
+    font-size: 13px;
+    width: 180px;
+}
+.added { color: #27ae60; font-weight: bold; }
+.removed { color: #c0392b; text-decoration: line-through; }
+ul {
+    list-style-type: none;
+    padding-left: 0;
+    margin: 0;
+}
+li {
+    margin: 4px 0;
+}
+.caret {
+    cursor: pointer;
+    user-select: none;
+    font-weight: bold;
+    color: var(--primary-color);
+}
+.caret::before {
+    content: '📁';
+    display: inline-block;
+    margin-right: 8px;
+    transition: transform 0.2s;
+}
+.caret-down::before {
+    content: '📂';
+}
+.nested {
+    display: none;
+    padding-left: 30px;
+    border-left: 1px solid #bdc3c7;
+    margin-left: 10px;
+}
+.active {
+    display: block;
+}
+.tree-view ul li:not(:has(ul)) {
+    color: var(--light-text-primary);
+    padding-left: 10px;
+}
+.tree-view ul li:not(:has(ul))::before {
+    content: '📄';
+    margin-right: 8px;
+}
+
+/* Dark Mode */
+body.dark-mode {
+    background-color: var(--dark-bg);
+    color: var(--dark-text-primary);
+}
+body.dark-mode .header {
+    border-bottom-color: var(--primary-color-dark);
+}
+body.dark-mode .main-controls, body.dark-mode .tree-view {
+    background-color: var(--dark-surface);
+    border-color: var(--dark-border);
+}
+body.dark-mode .search-input {
+    background-color: var(--dark-surface);
+    border-color: var(--dark-border);
+    color: var(--dark-text-primary);
+}
+body.dark-mode .caret {
+    color: var(--primary-color);
+}
+body.dark-mode .tree-view ul li:not(:has(ul)) {
+    color: var(--dark-text-primary);
+}
+body.dark-mode .nested {
+    border-left-color: var(--dark-border);
+}
+body.dark-mode .added { color: #81c784; }
+body.dark-mode .removed { color: #e57373; }
+
+/* Generic Toggle Switch CSS */
+.toggle-switch-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.toggle-switch {
+    display: inline-block;
+    height: 22px;
+    position: relative;
+    width: 44px;
+}
+.toggle-switch input { display:none; }
+.slider {
+    background-color: #ccc;
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    transition: .4s;
+    border-radius: 22px;
+}
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 14px;
+    width: 14px;
+    left: 4px;
+    bottom: 4px;
+    background-color: white;
+    transition: .4s;
+    border-radius: 50%;
+}
+input:checked + .slider { background-color: var(--primary-color); }
+input:checked + .slider:before { transform: translateX(22px); }
+
+body.dark-mode .slider {
+    background-color: #555;
+}
+body.dark-mode input:checked + .slider {
+    background-color: var(--primary-color-dark);
+}
+.toggle-switch-wrapper .toggle-label {
+    font-size: 13px;
+    color: var(--light-text-secondary);
+    cursor: pointer;
+}
+body.dark-mode .toggle-switch-wrapper .toggle-label {
+    color: var(--dark-text-secondary);
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+    <h2>Directory Tree: {root_folder_name}</h2>
+    <div class="toggle-switch-wrapper">
+        <span>☀️</span>
+        <label class="toggle-switch">
+            <input type="checkbox" id="theme-toggle-checkbox" />
+            <span class="slider"></span>
+        </label>
+        <span>🌙</span>
+    </div>
+</div>
+
+<div class="main-controls">
+    <h3>Compare with another Tree HTML</h3>
+    <input type="file" id="fileInput" accept=".html" style="display: none;">
+    <button id="custom-file-btn" class="btn">Choose File</button>
+    <span id="file-chosen" style="margin-left: 10px; color: var(--light-text-secondary);">No file chosen</span>
+    <button id="compareBtn" class="btn" style="margin-left: auto;">Compare</button>
+</div>
+
+<div id="comparison-container">
+    <div id="original-tree" class="tree-view">
+        <h3>Original (This file)</h3>
+        <div class="tree-controls">
+            <input type="text" class="search-input" placeholder="Search...">
+            <button class="btn expand-all">Expand All</button>
+            <button class="btn collapse-all">Collapse All</button>
+            <div class="toggle-switch-wrapper" style="margin-left: auto;">
+                <span class="toggle-label">Hide Empty</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" class="hide-empty-folders-toggle" />
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+        <ul id="myUL">
+          <li>
+            <span class="caret caret-down">{root_folder_name} ({total_files} files)</span>
+            <ul class="nested active">
+              {tree_html}
+            </ul>
+          </li>
+        </ul>
+    </div>
+    <div id="comparison-tree" class="tree-view">
+        <h3>Comparison (Loaded file)</h3>
+        <div class="tree-controls">
+            <input type="text" class="search-input" placeholder="Search...">
+            <button class="btn expand-all">Expand All</button>
+            <button class="btn collapse-all">Collapse All</button>
+            <div class="toggle-switch-wrapper" style="margin-left: auto;">
+                <span class="toggle-label">Hide Empty</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" class="hide-empty-folders-toggle" />
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="toggle-switch-wrapper">
+                <span class="toggle-label">Show Diff Only</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="show-diff-only" />
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+        <div id="comparison-output"></div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', (event) => {
+    const themeToggleCheckbox = document.getElementById('theme-toggle-checkbox');
+    const body = document.body;
+
+    function setTheme(theme) {
+        if (theme === 'dark') {
+            body.classList.add('dark-mode');
+            themeToggleCheckbox.checked = true;
+            localStorage.setItem('theme', 'dark');
+        } else {
+            body.classList.remove('dark-mode');
+            themeToggleCheckbox.checked = false;
+            localStorage.setItem('theme', 'light');
+        }
+    }
+
+    themeToggleCheckbox.addEventListener('change', () => {
+        setTheme(themeToggleCheckbox.checked ? 'dark' : 'light');
+    });
+
+    const savedTheme = localStorage.getItem('theme');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+    if (savedTheme) {
+        setTheme(savedTheme);
+    } else if (prefersDark) {
+        setTheme('dark');
+    }
+
+    function setupTree(rootElement) {
+        if (!rootElement) return;
+        
+        rootElement.addEventListener('click', function(e) {
+            if (e.target.classList.contains('caret')) {
+                const nested = e.target.parentElement.querySelector(":scope > .nested");
+                if (nested) {
+                    nested.classList.toggle("active");
+                    e.target.classList.toggle("caret-down");
+                }
+            }
+        });
+
+        const expandBtn = rootElement.querySelector('.expand-all');
+        if (expandBtn) {
+            expandBtn.addEventListener('click', function() {
+                const carets = rootElement.querySelectorAll('.caret');
+                carets.forEach(caret => {
+                    caret.classList.add('caret-down');
+                    const nested = caret.parentElement.querySelector(':scope > .nested');
+                    if (nested) {
+                        nested.classList.add('active');
+                    }
+                });
+            });
+        }
+
+        const collapseBtn = rootElement.querySelector('.collapse-all');
+        if (collapseBtn) {
+            collapseBtn.addEventListener('click', function() {
+                const carets = rootElement.querySelectorAll('.caret');
+                carets.forEach(caret => {
+                    const isRoot = caret.parentElement.parentElement === rootElement.querySelector('ul');
+                    if (isRoot) return;
+
+                    caret.classList.remove('caret-down');
+                    const nested = caret.parentElement.querySelector(':scope > .nested');
+                    if (nested) {
+                        nested.classList.remove('active');
+                    }
+                });
+            });
+        }
+    }
+
+    setupTree(document.getElementById('original-tree'));
+    setupTree(document.getElementById('comparison-tree'));
+
+    const fileInput = document.getElementById('fileInput');
+    const customFileBtn = document.getElementById('custom-file-btn');
+    const fileChosenSpan = document.getElementById('file-chosen');
+
+    customFileBtn.addEventListener('click', function() {
+        fileInput.click();
+    });
+
+    fileInput.addEventListener('change', function() {
+        fileChosenSpan.textContent = this.files.length > 0 ? this.files[0].name : 'No file chosen';
+    });
+
+    document.querySelectorAll('.hide-empty-folders-toggle').forEach(toggle => {
+        toggle.addEventListener('change', function(e) {
+            const treeView = e.target.closest('.tree-view');
+            const emptyFolders = treeView.querySelectorAll('li > .caret');
+            
+            emptyFolders.forEach(caret => {
+                if (caret.textContent.includes('(0 files)')) {
+                    const liParent = caret.parentElement;
+                    liParent.style.display = e.target.checked ? 'none' : '';
+                }
+            });
+        });
+    });
+
+    document.querySelectorAll('.search-input').forEach(input => {
+        input.addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const treeView = e.target.closest('.tree-view');
+            const listItems = treeView.querySelectorAll('ul li');
+
+            listItems.forEach(li => {
+                const textElement = li.querySelector('.caret') || li;
+                const text = textElement.textContent.toLowerCase();
+                const match = text.includes(searchTerm);
+                
+                li.style.display = match ? '' : 'none';
+
+                if (match && searchTerm) {
+                    // Expand parents of matched items
+                    let parent = li.parentElement.closest('li');
+                    while(parent) {
+                        parent.style.display = '';
+                        const caret = parent.querySelector(':scope > .caret');
+                        if(caret && !caret.classList.contains('caret-down')) {
+                            caret.classList.add('caret-down');
+                            const nested = parent.querySelector(':scope > .nested');
+                            if(nested) nested.classList.add('active');
+                        }
+                        parent = parent.parentElement.closest('li');
+                    }
+                }
+            });
+        });
+    });
+
+    document.getElementById('compareBtn').addEventListener('click', function() {
+        const fileInput = document.getElementById('fileInput');
+        if (fileInput.files.length === 0) {
+            alert("Please select an HTML file to compare.");
+            return;
+        }
+        const file = fileInput.files[0];
+        const reader = new FileReader();
+
+        reader.onload = function(e) {
+            const compareContent = e.target.result;
+            const parser = new DOMParser();
+            const compareDoc = parser.parseFromString(compareContent, "text/html");
+            const comparisonOutput = document.getElementById('comparison-output');
+            const originalTree = document.getElementById('original-tree');
+            const comparisonTree = document.getElementById('comparison-tree');
+
+            // Clear previous results
+            comparisonOutput.innerHTML = '';
+            clearHighlights(comparisonTree);
+            document.getElementById('show-diff-only').checked = false;
+            
+            const compareTreeRoot = compareDoc.querySelector('#myUL');
+            if (compareTreeRoot) {
+                comparisonOutput.appendChild(compareTreeRoot);
+                setupTree(comparisonTree); // Re-setup for the new content
+
+                const originalPaths = parseTreeToList(originalTree.querySelector('#myUL'));
+                const comparePaths = parseTreeToList(compareTreeRoot);
+                
+                const originalMap = new Map(originalPaths.map(p => [p.path, p.element]));
+                const compareMap = new Map(comparePaths.map(p => [p.path, p.element]));
+
+                // Find added items
+                for (const [path, element] of compareMap.entries()) {
+                    if (!originalMap.has(path)) {
+                        element.classList.add('added');
+                    }
+                }
+
+                // Find and inject removed items
+                for (const [path, element] of originalMap.entries()) {
+                    if (!compareMap.has(path)) {
+                        const parentPath = path.substring(0, path.lastIndexOf('/'));
+                        const parentInCompare = findElementByPath(comparisonTree, parentPath);
+                        if (parentInCompare) {
+                            const parentUl = parentInCompare.querySelector(':scope > .nested') || createNestedUl(parentInCompare);
+                            const li = document.createElement('li');
+                            li.textContent = path.substring(path.lastIndexOf('/') + 1);
+                            li.className = 'removed';
+                            parentUl.appendChild(li);
+                        }
+                    }
+                }
+            } else {
+                comparisonOutput.innerHTML = '<p>Could not find a valid tree structure in the selected file.</p>';
+            }
+        };
+
+        reader.readAsText(file);
+    });
+
+    document.getElementById('show-diff-only').addEventListener('change', function(e) {
+        const comparisonTree = document.getElementById('comparison-tree');
+        const allItems = comparisonTree.querySelectorAll('#comparison-output li');
+        
+        if (e.target.checked) {
+            allItems.forEach(item => {
+                const hasDiff = item.classList.contains('added') || item.classList.contains('removed');
+                if (!hasDiff) {
+                    item.style.display = 'none';
+                } else {
+                    // Ensure parents of diffs are visible and expanded
+                    item.style.display = '';
+                    let parent = item.parentElement.closest('li');
+                    while(parent) {
+                        parent.style.display = '';
+                        const caret = parent.querySelector(':scope > .caret');
+                        if(caret && !caret.classList.contains('caret-down')) {
+                            caret.classList.add('caret-down');
+                            const nested = parent.querySelector(':scope > .nested');
+                            if(nested) nested.classList.add('active');
+                        }
+                        parent = parent.parentElement.closest('li');
+                    }
+                }
+            });
+        } else {
+            allItems.forEach(item => {
+                item.style.display = '';
+            });
+        }
+    });
+    
+    function clearHighlights(rootElement) {
+        if (!rootElement) return;
+        rootElement.querySelectorAll('.added, .removed').forEach(el => {
+            if (el.classList.contains('removed')) {
+                el.remove();
+            } else {
+                el.classList.remove('added');
+            }
+        });
+    }
+
+    function findElementByPath(rootElement, path) {
+        const allElements = parseTreeToList(rootElement.querySelector('ul'));
+        const found = allElements.find(el => el.path === path);
+        return found ? found.element : null;
+    }
+
+    function createNestedUl(liElement) {
+        let nested = liElement.querySelector(':scope > .nested');
+        if (!nested) {
+            nested = document.createElement('ul');
+            nested.className = 'nested active';
+            liElement.appendChild(nested);
+            if (!liElement.querySelector(':scope > .caret').classList.contains('caret-down')) {
+                 liElement.querySelector(':scope > .caret').classList.add('caret-down');
+            }
+        }
+        return nested;
+    }
+
+    function parseTreeToList(rootUl) {
+        let result = [];
+        if (!rootUl) return result;
+
+        function recurse(element, prefix) {
+            const children = Array.from(element.children);
+            for (const child of children) {
+                if (child.tagName === 'LI') {
+                    let currentPath;
+                    const span = child.querySelector(':scope > span.caret');
+                    if (span) {
+                        const dirName = span.textContent.replace(/ \(\d+ files\)/, '').trim();
+                        currentPath = prefix ? `${prefix}/${dirName}` : dirName;
+                        result.push({path: currentPath, element: child});
+                        const nestedUl = child.querySelector(':scope > ul.nested');
+                        if (nestedUl) {
+                            recurse(nestedUl, currentPath);
+                        }
+                    } else {
+                        currentPath = prefix ? `${prefix}/${child.textContent.trim()}` : child.textContent.trim();
+                        result.push({path: currentPath, element: child});
+                    }
+                }
+            }
+        }
+        
+        const topLevelLi = rootUl.querySelector(':scope > li');
+        if (topLevelLi) {
+            const rootCaret = topLevelLi.querySelector(':scope > .caret');
+            const rootName = rootCaret.textContent.replace(/ \(\d+ files\)/, '').trim();
+            result.push({path: rootName, element: topLevelLi});
+            const firstNestedUl = topLevelLi.querySelector(':scope > ul.nested');
+            if (firstNestedUl) {
+                recurse(firstNestedUl, rootName);
+            }
+        }
+
+        return result;
+    }
+});
+</script>
+
+</body>
+</html>
